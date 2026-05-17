@@ -29,15 +29,14 @@ def shopSmart(orderList, fruitShops):
         orderList: List of (fruit, numPound) tuples
         fruitShops: List of FruitShops
     """
-    minimal_price = float("inf")
-    minimal_shop = fruitShops[0]
+    shopp = None
+    amount = float("inf")
     for shop in fruitShops:
-        price = shop.getPriceOfOrder(orderList)
-        if price < minimal_price:
-            minimal_shop = shop
-            minimal_price = price
-
-    return minimal_shop
+        value = sum([shop.fruitPrices[fruit]* numPound for fruit, numPound in orderList])
+        if value < amount:
+            amount = value
+            shopp = shop
+    return shopp
 
 
 if __name__ == '__main__':

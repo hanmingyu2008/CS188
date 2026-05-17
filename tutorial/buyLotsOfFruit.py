@@ -35,8 +35,11 @@ def buyLotsOfFruit(orderList):
     Returns cost of order
     """
     totalCost = 0.0
-    for fruit,numPounds in orderList:
-        totalCost += numPounds * fruitPrices[fruit]
+    for fruit, numPounds in orderList:
+        if fruit not in fruitPrices:
+            print("Error!")
+            return None
+        totalCost += fruitPrices[fruit]*numPounds
     return totalCost
 
 
