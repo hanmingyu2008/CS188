@@ -296,14 +296,17 @@ class CornersProblem(search.SearchProblem):
         space)
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        start = self.startingPosition
+        corners_hit = [start == corner for corner in self.corners]
+        return (start, tuple(corners_hit))
 
     def isGoalState(self, state: Any):
         """
         Returns whether this search state is a goal state of the problem.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        node, corners_hit = state
+        return corners_hit == (True, True, True, True)
+         
 
     def getSuccessors(self, state: Any):
         """
@@ -324,8 +327,17 @@ class CornersProblem(search.SearchProblem):
             #   dx, dy = Actions.directionToVector(action)
             #   nextx, nexty = int(x + dx), int(y + dy)
             #   hitsWall = self.walls[nextx][nexty]
-
-            "*** YOUR CODE HERE ***"
+            currentPosition, corners_hit = state
+            corners_hit = list(corners_hit)
+            x,y = currentPosition
+            dx, dy = Actions.directionToVector(action)
+            nextx, nexty = int(x+dx), int(y+dy)
+            hitsWall = self.walls[nextx][nexty]
+            if not hitsWall:
+                nextPosition = (nextx, nexty)
+                next_corners_hit = [corners_hit[i] or nextPosition == self.corners[i] for i in range(4)]
+                nextState = (nextPosition, tuple(next_corners_hit))
+                successors.append((nextState, action, 1))
 
         self._expanded += 1 # DO NOT CHANGE
         return successors
@@ -360,8 +372,29 @@ def cornersHeuristic(state: Any, problem: CornersProblem):
     corners = problem.corners # These are the corner coordinates
     walls = problem.walls # These are the walls of the maze, as a Grid (game.py)
 
-    "*** YOUR CODE HERE ***"
-    return 0 # Default to trivial solution
+    currentPosition, corner_hit = state
+    x,y = currentPosition
+
+    # 方法一: 取为到达所有未曾达到的corner的距离的最小值，若所有点都得到了则设为0
+    # 效果: Question q6: 2/3
+    '''
+    heuristic = float("inf")
+    for i in range(4):
+        if not corner_hit[i]:
+            x1,y1 = corners[i]
+            heuristic = min(abs(x1-x) + abs(y1-y), heuristic)
+    if heuristic == float("inf"):
+        heuristic = 0
+    '''
+
+    # 方法二: 取为到达所有未曾达到的corner的距离的最小值，若所有点都得到了则设为0
+    # 效果: Question q6: 3/3
+    heuristic = 0
+    for i in range(4):
+        if not corner_hit[i]:
+            x1,y1 = corners[i]
+            heuristic = max(heuristic, abs(x1-x)+abs(y1-y))
+    return heuristic # Default to trivial solution
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
@@ -455,7 +488,36 @@ def foodHeuristic(state: Tuple[Tuple, List[List]], problem: FoodSearchProblem):
     """
     position, foodGrid = state
     "*** YOUR CODE HERE ***"
-    return 0
+    x,y = position
+    foodList = foodGrid.asList()
+    # 法一: 取heuristic为到Manhattan距离最远的食物的距离
+    # 效果: Question q7: 3/4
+    '''
+    heuristic = 0
+    for food in foodList:
+        x1,y1 = food
+        heuristic = max(heuristic, abs(x-x1)+abs(y-y1))
+    '''
+
+    # 法二: 取heuristic为到Maze距离(也就是BFS距离)最远的食物的距离
+    # 效果: Question q7: 5/4
+    '''
+    heuristic = 0
+    for food in foodList:
+        heuristic = max(heuristic, mazeDistance(position, food, problem.startingGameState))
+    '''
+
+    # 法三: 法二基础上加上了缓存Cache
+    # 效果: Question q7: 5/4
+    heuristic = 0
+    heuristic_info = problem.heuristicInfo
+    for food in foodList:
+        key = (position, food)
+        if key not in heuristic_info:
+            heuristic_info[key] = mazeDistance(position, food, problem.startingGameState)
+        heuristic = max(heuristic, heuristic_info[key])
+
+    return heuristic
 
 class ClosestDotSearchAgent(SearchAgent):
     "Search for all food using a sequence of searches"
@@ -486,7 +548,7 @@ class ClosestDotSearchAgent(SearchAgent):
         problem = AnyFoodSearchProblem(gameState)
 
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return search.breadthFirstSearch(problem)
 
 class AnyFoodSearchProblem(PositionSearchProblem):
     """
@@ -522,7 +584,7 @@ class AnyFoodSearchProblem(PositionSearchProblem):
         x,y = state
 
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        return self.food[x][y]
 
 def mazeDistance(point1: Tuple[int, int], point2: Tuple[int, int], gameState: pacman.GameState) -> int:
     """
